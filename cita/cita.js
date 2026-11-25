@@ -205,8 +205,7 @@
               '&c=' + encodeURIComponent(cfg.slug);
 
     var lento = setTimeout(function () {
-      mensaje('Un momento…',
-        'El sistema está despertando. Esto puede tardar hasta un minuto.', false);
+      mensaje('Un momento…', 'Cargando tu cita.', false);
     }, AVISO_LENTO);
 
     pedir(url, null, function (d) {

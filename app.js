@@ -3,7 +3,7 @@
   'use strict';
 
   var TOPE = 90000;        // tope por intento (diseño §5.2); el frío de Render tarda ~60 s
-  var AVISO_LENTO = 8000;  // a partir de aquí se dice que el sistema está despertando
+  var AVISO_LENTO = 8000;  // a partir de aquí se cambia «Escribiendo…» por «Un momento…»
   var CLAVE = 'emp_sesion_v1';
   var DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 
@@ -221,7 +221,7 @@
     burbuja(texto, 'paciente');
     var nodo = esperando();
     var lento = setTimeout(function () {
-      textoEspera(nodo, 'El sistema está despertando; puede tardar hasta un minuto…');
+      textoEspera(nodo, 'Un momento…');
     }, AVISO_LENTO);
 
     var turno = uuid();
