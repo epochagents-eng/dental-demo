@@ -59,6 +59,18 @@
     while (zona.firstChild) zona.removeChild(zona.firstChild);
   }
 
+  /* La tarjeta del chat guarda las citas en el navegador. Si esta se cancela, se quita de ahí:
+     al volver al chat no debe seguir apareciendo. */
+  function olvidarCita(t) {
+    try {
+      var a = JSON.parse(localStorage.getItem('emp_citas_v1') || '[]');
+      if (!Array.isArray(a)) return;
+      var b = a.filter(function (x) { return !x || x.token !== t; });
+      if (b.length) localStorage.setItem('emp_citas_v1', JSON.stringify(b));
+      else localStorage.removeItem('emp_citas_v1');
+    } catch (e) { /* modo privado: no hay nada guardado */ }
+  }
+
   function titulo(texto) {
     var h = document.createElement('h2');
     h.textContent = texto;
@@ -173,6 +185,7 @@
     }).then(function (d) {
       if (d.estado === 'cancelada' || d.estado === 'ya_cancelada') {
         actual.estado = 'cancelada';
+        olvidarCita(token);
         pintarCita(actual);
       } else {
         mensaje('No encontramos esa cita',

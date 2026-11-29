@@ -5,6 +5,7 @@
   var TOPE = 90000;        // tope por intento (diseño §5.2); el frío de Render tarda ~60 s
   var AVISO_LENTO = 8000;  // a partir de aquí se cambia «Escribiendo…» por «Un momento…»
   var CLAVE = 'emp_sesion_v1';
+  var CLAVE_CITAS = 'emp_citas_v1';   // las citas de esta conversación, para repintar la tarjeta al volver
   var DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 
   var cfg = null;
@@ -163,12 +164,42 @@
       (/\bcita\b/.test(s) && /\b(cuando|que dia|a que hora|donde|cual|hay|tengo)\b/.test(s));
   }
 
+  /* La tarjeta se guarda en el navegador para que siga ahí al cerrar y volver a abrir la página.
+     Se limpia sola cuando ya no quedan citas (o cuando se cancela desde la página de la cita). */
+  function guardarCitas(citas) {
+    try {
+      if (citas && citas.length) localStorage.setItem(CLAVE_CITAS, JSON.stringify(citas));
+      else localStorage.removeItem(CLAVE_CITAS);
+    } catch (e) { /* modo privado: la tarjeta dura la visita */ }
+  }
+
+  /* Lo guardado se lee con la misma regla que el motor: una cita que ya pasó no se enseña.
+     La fecha viene como «2026-12-03 09:00» en hora de Cuba (UTC−4). */
+  function citasGuardadas() {
+    var a;
+    try {
+      a = JSON.parse(localStorage.getItem(CLAVE_CITAS) || '[]');
+    } catch (e) { return []; }
+    if (!Array.isArray(a)) return [];
+
+    var ahora = Date.now() - 2 * 3600e3;   // 2 h de margen por relojes desajustados
+    var vivas = a.filter(function (c) {
+      var m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(String((c && c.fecha) || ''));
+      if (!m) return false;
+      return Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) + 4 * 3600e3 > ahora;
+    });
+
+    if (vivas.length !== a.length) guardarCitas(vivas);
+    return vivas;
+  }
+
   /* La tarjeta de las citas de esta conversación. Si ya había una en pantalla, se sustituye:
      así el paciente ve el estado actual, no una tarjeta nueva por cada mensaje. */
   function pintarCitas(citas) {
     var viejo = $('miscitas');
     if (viejo && viejo.parentNode) viejo.parentNode.removeChild(viejo);
-    if (!citas || !citas.length) return;
+    if (!citas || !citas.length) { guardarCitas([]); return; }
+    guardarCitas(citas);
 
     var c = document.createElement('div');
     c.className = 'cita';
@@ -310,6 +341,9 @@
       .then(function (c) {
         cfg = c;
         pintarCabecera(c);
+        /* Si volvió a abrir la página, su cita sigue a la vista sin preguntar. */
+        var guardadas = citasGuardadas();
+        if (guardadas.length) pintarCitas(guardadas);
       })
       .catch(function () {
         marcarPunto('mal');
