@@ -150,6 +150,19 @@
     dl.appendChild(dd);
   }
 
+  /* ¿El mensaje habla de la cita del propio paciente? Se mira lo que escribió el paciente,
+     no lo que contestó el modelo. */
+  function hablaDeSuCita(t) {
+    var s = String(t || '').toLowerCase();
+    if (s.normalize) s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    return /\bmi(s)?\s+(cita|turno)/.test(s) ||
+      /\btengo\s+(alguna\s+|una\s+)?cita/.test(s) ||
+      /\bagendad[oa]s?\b/.test(s) ||
+      /\bver\s+(la\s+|mi\s+)?cita/.test(s) ||
+      /\b(cancelar|anular|mover|cambiar)\b/.test(s) ||
+      (/\bcita\b/.test(s) && /\b(cuando|que dia|a que hora|donde|cual|hay|tengo)\b/.test(s));
+  }
+
   /* La tarjeta de las citas de esta conversación. Si ya había una en pantalla, se sustituye:
      así el paciente ve el estado actual, no una tarjeta nueva por cada mensaje. */
   function pintarCitas(citas) {
@@ -242,7 +255,13 @@
         if (estado === 'ok') {
           marcarPunto('ok');
           burbuja(d.respuesta || 'Perdona, no te he entendido. ¿Me lo repites?', 'asistente');
-          pintarCitas(d.citas || (d.cita ? [d.cita] : []));
+          /* La tarjeta es una respuesta, no el fondo del chat: sale al cerrar la cita y
+             cuando el paciente pregunta por la suya. En los demás mensajes se queda donde está. */
+          if (d.cita) {
+            pintarCitas(d.citas || [d.cita]);
+          } else if (hablaDeSuCita(texto)) {
+            pintarCitas(d.citas || []);
+          }
         } else if (estado === 'limite') {
           burbuja(d.respuesta || 'Has escrito mucho en poco tiempo. Espera un momento.', 'aviso error');
         } else {
